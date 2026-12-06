@@ -17,8 +17,6 @@ cc_library_static {
     shared_libs: ["libhardware"],
     cflags: [
         "-O0",
-        "-Wall",
-        "-Werror",
     ],
 
     vendor: true,

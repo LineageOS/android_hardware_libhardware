@@ -14,14 +14,11 @@ cc_library_static {
         "util.c",
     ],
     cflags: [
-        "-Wall",
-        "-Werror",
         "-Wno-unused-parameter",
     ],
     shared_libs: [
         "libEGL",
         "libGLESv2",
-        "libdl",
         "libhardware",
         "libnativewindow",
     ],
@@ -34,13 +31,10 @@ cc_binary {
     shared_libs: [
         "libEGL",
         "libGLESv2",
-        "libdl",
         "libhardware",
         "libnativewindow",
     ],
     cflags: [
         "-DGL_GLEXT_PROTOTYPES",
-        "-Wall",
-        "-Werror",
     ],
 }

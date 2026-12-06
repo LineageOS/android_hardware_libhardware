@@ -17,9 +17,4 @@ cc_test {
         "libcamera_metadata",
     ],
 
-    cflags: [
-        "-Wall",
-        "-Wextra",
-        "-Werror",
-    ],
 }

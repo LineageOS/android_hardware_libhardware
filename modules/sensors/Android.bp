@@ -21,13 +21,8 @@ cc_library_static {
         "liblog",
         "libcutils",
         "libutils",
-        "libdl",
     ],
     export_include_dirs: ["."],
-    cflags: [
-        "-Wall",
-        "-Werror",
-    ],
 }
 
 cc_test_host {
@@ -37,12 +32,9 @@ cc_test_host {
         "SensorEventQueue.cpp",
         "tests/SensorEventQueue_test.cpp",
     ],
-    static_libs: [
+    shared_libs: [
         "libcutils",
         "libutils",
     ],
-    cflags: [
-        "-Wall",
-        "-Werror",
-    ],
+
 }

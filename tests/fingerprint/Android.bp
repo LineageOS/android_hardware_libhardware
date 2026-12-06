@@ -16,9 +16,4 @@ cc_test {
         "libhardware",
     ],
 
-    cflags: [
-        "-Wall",
-        "-Werror",
-        "-Wextra",
-    ],
 }

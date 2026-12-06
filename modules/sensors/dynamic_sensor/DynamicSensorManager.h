@@ -68,6 +68,9 @@ public:
 
     // get meta sensor struct
     const sensor_t& getDynamicMetaSensor() const;
+
+    // dump all active sensors
+    std::string dump() const;
 protected:
     DynamicSensorManager(int handleBase, int handleMax, SensorEventCallback* callback);
 private:

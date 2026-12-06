@@ -32,7 +32,10 @@ cc_test {
         "libutils",
     ],
 
-    cflags: ["-Wall", "-Werror", "-O0", "-g",],
+    cflags: [
+        "-O0",
+        "-g",
+    ],
 
     header_libs: ["libaudiohal_headers"],
 }

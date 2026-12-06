@@ -20,10 +20,11 @@
 #include <convertV2_1.h>
 #include <hardware/sensors-base.h>
 #include <log/log.h>
-#include <com_android_libhardware_dynamic_sensors_flags.h>
 
+#include <android-base/file.h>
 #include <chrono>
 #include <thread>
+#include <unistd.h>
 
 using ::android::hardware::sensors::V1_0::Result;
 using ::android::hardware::sensors::V2_0::implementation::ScopedWakelock;
@@ -33,7 +34,6 @@ using ::android::hardware::sensors::V2_1::SensorType;
 template<class T> using Return = ::android::hardware::Return<T>;
 using ::android::hardware::Void;
 
-namespace dynamic_sensors_flags = com::android::libhardware::dynamic::sensors::flags;
 
 namespace android {
 namespace SensorHalExt {
@@ -147,8 +147,20 @@ Return<Result> DynamicSensorsSubHal::injectSensorData_2_1(
 }
 
 Return<void> DynamicSensorsSubHal::debug(
-        const hidl_handle& handle __unused,
+        const hidl_handle& handle,
         const hidl_vec<hidl_string>& args __unused) {
+    if (handle.getNativeHandle() == nullptr || handle->numFds < 1) {
+        ALOGE("DynamicSensorsSubHal::debug: missing fd for writing");
+        return Void();
+    }
+    int fd = handle->data[0];
+    if (fd < 0) {
+        ALOGE("DynamicSensorsSubHal::debug: invalid fd");
+        return Void();
+    }
+    android::base::WriteStringToFd("-- Start of DynamicSensorsSubHal dump --\n", fd);
+    android::base::WriteStringToFd(mDynamicSensorManager->dump(), fd);
+    android::base::WriteStringToFd("-- End of DynamicSensorsSubHal dump --\n", fd);
     return Void();
 }
 
@@ -168,8 +180,6 @@ int DynamicSensorsSubHal::submitEvent(SP(BaseSensorObject) sensor,
     std::vector<Event> events;
     Event hal_event;
     bool wakeup;
-    bool disconnectDynamicSensorFlag =
-        dynamic_sensors_flags::dynamic_sensors_hal_disconnect_dynamic_sensor();
 
     if (e.type == SENSOR_TYPE_DYNAMIC_SENSOR_META) {
         const dynamic_sensor_meta_event_t* sensor_meta;
@@ -178,7 +188,7 @@ int DynamicSensorsSubHal::submitEvent(SP(BaseSensorObject) sensor,
                 &(e.dynamic_sensor_meta));
         if (sensor_meta->connected != 0) {
             onSensorConnected(sensor_meta->handle, sensor_meta->sensor);
-        } else if (disconnectDynamicSensorFlag) {
+        } else {
             onSensorDisconnected(sensor_meta->handle);
         }
         // The sensor framework must be notified of the connected sensor
@@ -193,9 +203,7 @@ int DynamicSensorsSubHal::submitEvent(SP(BaseSensorObject) sensor,
         // possible the event handling can be done before the callback is
         // run. Thus, a delay is added after sending notification of the
         // connected sensor.
-        if (disconnectDynamicSensorFlag || sensor_meta->connected != 0) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
 
     convertFromSensorEvent(e, &hal_event);
@@ -205,6 +213,10 @@ int DynamicSensorsSubHal::submitEvent(SP(BaseSensorObject) sensor,
     } else {
         wakeup = false;
     }
+    if (mHalProxyCallback == nullptr) {
+        ALOGE("mHalProxyCallback is null in submitEvent");
+        return 0;
+    }
     ScopedWakelock wakelock = mHalProxyCallback->createScopedWakelock(wakeup);
     mHalProxyCallback->postEvents(events, std::move(wakelock));
 
@@ -213,22 +225,32 @@ int DynamicSensorsSubHal::submitEvent(SP(BaseSensorObject) sensor,
 
 void DynamicSensorsSubHal::onSensorConnected(
         int handle, const sensor_t* sensor_info) {
+    if (sensor_info == nullptr) {
+        ALOGE("sensor_info is null in onSensorConnected");
+        return;
+    }
+    if (mHalProxyCallback == nullptr) {
+        ALOGE("mHalProxyCallback is null in onSensorConnected");
+        return;
+    }
+
     hidl_vec<SensorInfo> sensor_list;
 
     sensor_list.resize(1);
     sensor_list[0].sensorHandle = handle;
-    sensor_list[0].name = sensor_info->name;
-    sensor_list[0].vendor = sensor_info->vendor;
+    sensor_list[0].name = sensor_info->name ? sensor_info->name : "";
+    sensor_list[0].vendor = sensor_info->vendor ? sensor_info->vendor : "";
     sensor_list[0].version = sensor_info->version;
     sensor_list[0].type = static_cast<SensorType>(sensor_info->type);
-    sensor_list[0].typeAsString = sensor_info->stringType;
+    sensor_list[0].typeAsString = sensor_info->stringType ? sensor_info->stringType : "";
     sensor_list[0].maxRange = sensor_info->maxRange;
     sensor_list[0].resolution = sensor_info->resolution;
     sensor_list[0].power = sensor_info->power;
     sensor_list[0].minDelay = sensor_info->minDelay;
     sensor_list[0].fifoReservedEventCount = sensor_info->fifoReservedEventCount;
     sensor_list[0].fifoMaxEventCount = sensor_info->fifoMaxEventCount;
-    sensor_list[0].requiredPermission = sensor_info->requiredPermission;
+    sensor_list[0].requiredPermission =
+            sensor_info->requiredPermission ? sensor_info->requiredPermission : "";
     sensor_list[0].maxDelay = sensor_info->maxDelay;
     sensor_list[0].flags = sensor_info->flags;
 
@@ -236,6 +258,11 @@ void DynamicSensorsSubHal::onSensorConnected(
 }
 
 void DynamicSensorsSubHal::onSensorDisconnected(int handle) {
+    if (mHalProxyCallback == nullptr) {
+        ALOGE("mHalProxyCallback is null in onSensorDisconnected");
+        return;
+    }
+
     hidl_vec<int32_t> handleList;
     handleList.resize(1);
     handleList[0] = handle;

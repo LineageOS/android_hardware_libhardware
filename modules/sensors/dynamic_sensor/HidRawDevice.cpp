@@ -24,6 +24,7 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 
+#include <mutex>
 #include <set>
 
 namespace android {

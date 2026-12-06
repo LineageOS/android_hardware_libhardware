@@ -19,6 +19,7 @@
 
 #include "Utils.h"
 #include <cstdint>
+#include <string>
 
 struct sensor_t;
 struct sensors_event_t;
@@ -36,6 +37,9 @@ public:
     // always called by DynamicSensorManager, callback must point to
     // valid object throughout life cycle of BaseSensorObject
     bool setEventCallback(SensorEventCallback* callback);
+
+    // dump debugging information
+    virtual std::string dump() const { return ""; }
 
     // virtual functions to get sensor information and operate sensor
     virtual const sensor_t* getSensor() const = 0;

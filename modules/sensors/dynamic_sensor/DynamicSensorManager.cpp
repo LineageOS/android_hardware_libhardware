@@ -25,6 +25,7 @@
 #include <cutils/properties.h>
 
 #include <cassert>
+#include <sstream>
 
 namespace android {
 namespace SensorHalExt {
@@ -369,6 +370,21 @@ void DynamicSensorManager::ConnectionReport::
     event->timestamp = elapsedRealtimeNano();
     event->dynamic_sensor_meta.connected = false;
     event->dynamic_sensor_meta.handle = handle;
+}
+
+std::string DynamicSensorManager::dump() const {
+    std::lock_guard<std::mutex> lk(mLock);
+    std::ostringstream ss;
+    ss << "active dynamic sensors count: " << mMap.size() << "\n";
+    for (const auto& [handle, wpSensor] : mMap) {
+        sp<BaseSensorObject> sensor = wpSensor.promote();
+        if (sensor == nullptr) {
+            continue;
+        }
+        ss << "sensor handle: " << handle << "\n";
+        ss << sensor->dump() << "\n";
+    }
+    return ss.str();
 }
 
 } // namespace SensorHalExt

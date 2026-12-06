@@ -19,6 +19,7 @@
 #include "HidDevice.h"
 
 #include <HidParser.h>
+#include <mutex>
 #include <string>
 #include <vector>
 #include <unordered_set>

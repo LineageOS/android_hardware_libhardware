@@ -22,6 +22,7 @@
 #include <utils/RefBase.h>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace android {
 namespace SensorHalExt {

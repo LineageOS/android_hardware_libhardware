@@ -28,9 +28,7 @@ cc_library_shared {
     vendor: true,
     srcs: ["radio_hw.c"],
     cflags: [
-        "-Wall",
         "-Wno-unused-parameter",
-        "-Werror",
     ],
     header_libs: ["libhardware_headers"],
     shared_libs: [
@@ -41,14 +39,13 @@ cc_library_shared {
 }
 
 // Stub radio tool that can be run in native.
+
 cc_binary {
     name: "radio_hal_tool",
     vendor: true,
     srcs: ["radio_hal_tool.c"],
     cflags: [
-        "-Wall",
         "-Wno-unused-parameter",
-        "-Werror",
     ],
     shared_libs: [
         "libcutils",

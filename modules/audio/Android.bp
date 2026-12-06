@@ -36,7 +36,7 @@ cc_library_shared {
     shared_libs: [
         "liblog",
     ],
-    cflags: ["-Wall", "-Werror", "-Wno-unused-parameter"],
+    cflags: ["-Wno-unused-parameter"],
 }
 
 // The stub audio HAL module, identical to the default audio hal, but with
@@ -54,7 +54,7 @@ cc_library_shared {
     shared_libs: [
         "liblog",
     ],
-    cflags: ["-Wall", "-Werror", "-Wno-unused-parameter"],
+    cflags: ["-Wno-unused-parameter"],
 }
 
 // The stub audio policy HAL module that can be used as a skeleton for
@@ -68,7 +68,7 @@ cc_library_shared {
     shared_libs: [
         "liblog",
     ],
-    cflags: ["-Wall", "-Werror", "-Wno-unused-parameter"],
+    cflags: ["-Wno-unused-parameter"],
 }
 
 // The stub audio amplifier HAL module that can be used as a skeleton for

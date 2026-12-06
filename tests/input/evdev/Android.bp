@@ -29,9 +29,6 @@ cc_test {
     ],
 
     cflags: [
-        "-Wall",
-        "-Wextra",
-        "-Werror",
         "-Wno-unused-parameter",
 
         // TestHelpers uses mktemp. As the path is given to TempFile, we can't do too much

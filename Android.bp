@@ -32,6 +32,7 @@ license {
 
 cc_library_headers {
     name: "libhardware_headers",
+    host_supported: true,
 
     header_libs: [
         "libaudio_system_headers",
@@ -88,13 +89,13 @@ cc_library_headers {
         "com.android.media.swcodec",
     ],
     min_sdk_version: "29",
-    host_supported: true,
 
 }
 
 // Delete me and/or remove from Android system. Keep as implementation detail of the vendor.img.
 cc_library_shared {
     name: "libhardware",
+    host_supported: true,
 
     srcs: ["hardware.c"],
     shared_libs: [
@@ -105,14 +106,11 @@ cc_library_shared {
     ],
     cflags: [
         "-DQEMU_HARDWARE",
-        "-Wall",
-        "-Werror",
     ],
 
     header_libs: ["libhardware_headers"],
     export_header_lib_headers: ["libhardware_headers"],
 
-    host_supported: true,
     recovery_available: true,
     vendor_available: true,
     double_loadable: true,

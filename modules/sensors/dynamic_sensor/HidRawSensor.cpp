@@ -19,7 +19,6 @@
 #include <android-base/properties.h>
 #include <utils/Errors.h>
 #include <utils/Unicode.h>
-#include <com_android_libhardware_dynamic_sensors_flags.h>
 #include "HidLog.h"
 
 #include <HidUtils.h>
@@ -28,14 +27,13 @@
 #include <cfloat>
 #include <codecvt>
 #include <iomanip>
+#include <locale>
 #include <sstream>
 
 namespace android {
 namespace SensorHalExt {
 
 using ::android::base::GetProperty;
-
-namespace dynamic_sensors_flags = com::android::libhardware::dynamic::sensors::flags;
 
 namespace {
 const std::string CUSTOM_TYPE_PREFIX("com.google.hardware.sensor.hid_dynamic.");
@@ -328,7 +326,7 @@ bool HidRawSensor::processTriAxisUsage(const std::vector<HidParser::ReportPacket
         LOG_E << "All 3 axis should have same min and max value and min must < max" << LOG_ENDL;
         return false;
     }
-    if (reportX.a != reportY.a || reportY.a != reportY.a) {
+    if (reportX.a != reportY.a || reportY.a != reportZ.a) {
         LOG_E << "All 3 axis should have same resolution" << LOG_ENDL;
         return false;
     }
@@ -646,33 +644,28 @@ void HidRawSensor::detectSensorFromDescription(const std::string &description) {
 
 bool HidRawSensor::detectAndroidHeadTrackerSensor(
         const std::string &description) {
-    bool leAudioFlagEnabled = dynamic_sensors_flags::dynamic_sensors_le_audio();
     LOG_I << "detectAndroidHeadTrackerSensor: " << description << LOG_ENDL;
     if (!description.starts_with("#AndroidHeadTracker#1.")
-        && (!leAudioFlagEnabled || !description.starts_with("#AndroidHeadTracker#2."))) {
+        && !description.starts_with("#AndroidHeadTracker#2.")) {
         return false;
     }
 
     // #AndroidHeadTracker#<major version>.<minor version>#<capability>
     // We encode the major, minor, and capabilities in the following format:
     // 0xMMmmcccc (Major, minor, capability bits)
-    if (leAudioFlagEnabled) {
-        uint32_t majorVersion = 0, minorVersion = 0, capability = 0;
-        mFeatureInfo.version = 0;
-        int ret = sscanf(description.c_str(), "#AndroidHeadTracker#%d.%d#%d",
-                        &majorVersion, &minorVersion, &capability);
-        if (ret > 0) {
-            mRequiresLeTransport = (majorVersion == kLeAudioCapabilitiesMajorVersion);
-            mFeatureInfo.version = (majorVersion & 0xFF) << 24;
-        }
-        if (ret > 1) {
-            mFeatureInfo.version |= (minorVersion & 0xFF) << 16;
-        }
-        if (ret > 2) {
-            mFeatureInfo.version |= (capability & 0xFFFF);
-        }
-    } else {
-        mFeatureInfo.version = 1;
+    uint32_t majorVersion = 0, minorVersion = 0, capability = 0;
+    mFeatureInfo.version = 0;
+    int ret = sscanf(description.c_str(), "#AndroidHeadTracker#%d.%d#%d",
+                    &majorVersion, &minorVersion, &capability);
+    if (ret > 0) {
+        mRequiresLeTransport = (majorVersion == kLeAudioCapabilitiesMajorVersion);
+        mFeatureInfo.version = (majorVersion & 0xFF) << 24;
+    }
+    if (ret > 1) {
+        mFeatureInfo.version |= (minorVersion & 0xFF) << 16;
+    }
+    if (ret > 2) {
+        mFeatureInfo.version |= (capability & 0xFFFF);
     }
 
     mFeatureInfo.type = SENSOR_TYPE_HEAD_TRACKER;
@@ -1250,44 +1243,44 @@ bool HidRawSensor::getSensorEventData(const std::vector<uint8_t> &message,
 
 std::string HidRawSensor::dump() const {
     std::ostringstream ss;
-    ss << "Feature Values " << LOG_ENDL
-          << "  name: " << mFeatureInfo.name << LOG_ENDL
-          << "  version: 0x" << std::setfill('0') << std::setw(8) << std::hex << mFeatureInfo.version << LOG_ENDL
-          << "  vendor: " << mFeatureInfo.vendor << LOG_ENDL
-          << "  permission: " << mFeatureInfo.permission << LOG_ENDL
-          << "  typeString: " << mFeatureInfo.typeString << LOG_ENDL
-          << "  type: " << mFeatureInfo.type << LOG_ENDL
-          << "  maxRange: " << mFeatureInfo.maxRange << LOG_ENDL
-          << "  resolution: " << mFeatureInfo.resolution << LOG_ENDL
-          << "  power: " << mFeatureInfo.power << LOG_ENDL
-          << "  minDelay: " << mFeatureInfo.minDelay << LOG_ENDL
-          << "  maxDelay: " << mFeatureInfo.maxDelay << LOG_ENDL
-          << "  fifoSize: " << mFeatureInfo.fifoSize << LOG_ENDL
-          << "  fifoMaxSize: " << mFeatureInfo.fifoMaxSize << LOG_ENDL
-          << "  reportModeFlag: " << mFeatureInfo.reportModeFlag << LOG_ENDL
-          << "  isWakeUp: " << (mFeatureInfo.isWakeUp ? "true" : "false") << LOG_ENDL;
+    ss << " Feature Values \n"
+          << "  name: " << mFeatureInfo.name << '\n'
+          << "  version: 0x" << std::setfill('0') << std::setw(8) << std::hex << mFeatureInfo.version << '\n'
+          << "  vendor: " << mFeatureInfo.vendor << '\n'
+          << "  permission: " << mFeatureInfo.permission << '\n'
+          << "  typeString: " << mFeatureInfo.typeString << '\n'
+          << "  type: " << mFeatureInfo.type << '\n'
+          << "  maxRange: " << mFeatureInfo.maxRange << '\n'
+          << "  resolution: " << mFeatureInfo.resolution << '\n'
+          << "  power: " << mFeatureInfo.power << '\n'
+          << "  minDelay: " << mFeatureInfo.minDelay << '\n'
+          << "  maxDelay: " << mFeatureInfo.maxDelay << '\n'
+          << "  fifoSize: " << mFeatureInfo.fifoSize << '\n'
+          << "  fifoMaxSize: " << mFeatureInfo.fifoMaxSize << '\n'
+          << "  reportModeFlag: " << mFeatureInfo.reportModeFlag << '\n'
+          << "  isWakeUp: " << (mFeatureInfo.isWakeUp ? "true" : "false") << '\n';
 
     ss << "  uniqueId: " << std::hex << std::setfill('0');
     for (auto d : mFeatureInfo.uniqueId) {
           ss << std::setw(2) << static_cast<int>(d) << " ";
     }
-    ss << std::dec << std::setfill(' ') << LOG_ENDL;
+    ss << std::dec << std::setfill(' ') << '\n';
 
     ss << "  uuid: " << std::hex << std::setfill('0');
     for (auto d : mFeatureInfo.uuid) {
           ss << std::setw(2) << static_cast<int>(d) << " ";
     }
-    ss << std::dec << std::setfill(' ') << LOG_ENDL;
+    ss << std::dec << std::setfill(' ') << '\n';
 
-    ss << "Input report id: " << mInputReportId << LOG_ENDL;
+    ss << " Input report id: " << mInputReportId << '\n';
     for (const auto &t : mTranslateTable) {
         ss << "  type, index: " << t.type << ", " << t.index
               << "; min,max: " << t.minValue << ", " << t.maxValue
               << "; byte-offset,size: " << t.byteOffset << ", " << t.byteSize
-              << "; scaling,bias: " << t.a << ", " << t.b << LOG_ENDL;
+              << "; scaling,bias: " << t.a << ", " << t.b << '\n';
     }
 
-    ss << "Control features: " << LOG_ENDL;
+    ss << " Control features: \n";
     ss << "  Power state ";
     if (mPowerStateId >= 0) {
         ss << "found, id: " << mPowerStateId
@@ -1295,9 +1288,9 @@ std::string HidRawSensor::dump() const {
               << " bit size: " << mPowerStateBitSize
               << " power off index: " << mPowerStateOffIndex
               << " power on index: " << mPowerStateOnIndex
-              << LOG_ENDL;
+              << '\n';
     } else {
-        ss << "not found" << LOG_ENDL;
+        ss << "not found\n";
     }
 
     ss << "  Reporting state ";
@@ -1307,18 +1300,18 @@ std::string HidRawSensor::dump() const {
               << " bit size: " << mReportingStateBitSize
               << " disable index: " << mReportingStateDisableIndex
               << " enable index: " << mReportingStateEnableIndex
-              << LOG_ENDL;
+              << '\n';
     } else {
-        ss << "not found" << LOG_ENDL;
+        ss << "not found\n";
     }
 
     ss << "  Report interval ";
     if (mReportIntervalId >= 0) {
         ss << "found, id: " << mReportIntervalId
               << " bit offset: " << mReportIntervalBitOffset
-              << " bit size: " << mReportIntervalBitSize << LOG_ENDL;
+              << " bit size: " << mReportIntervalBitSize << '\n';
     } else {
-        ss << "not found" << LOG_ENDL;
+        ss << "not found\n";
     }
     return ss.str();
 }

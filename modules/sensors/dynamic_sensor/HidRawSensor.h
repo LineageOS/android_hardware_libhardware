@@ -183,7 +183,7 @@ private:
     }
 
     // dump data for test/debug purpose
-    std::string dump() const;
+    std::string dump() const override;
 
     // Features for control sensor
     int mReportingStateId;

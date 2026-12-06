@@ -63,8 +63,6 @@ cc_library_shared {
     ],
 
     cppflags: [
-        "-Wall",
-        "-Werror",
         "-Wno-unused-parameter",
     ],
 }

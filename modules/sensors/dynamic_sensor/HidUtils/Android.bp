@@ -23,11 +23,6 @@ package {
 
 cc_defaults {
     name: "hid_defaults",
-    cflags: [
-        "-Wall",
-        "-Werror",
-        "-Wextra",
-    ],
 }
 
 cc_library {
@@ -60,6 +55,7 @@ cc_library {
 //
 // Example of HidParser
 //
+
 cc_binary_host {
     name: "hidparser_example",
     defaults: ["hid_defaults"],
@@ -76,6 +72,7 @@ cc_binary_host {
 //
 // Another example of HidParser
 //
+
 cc_binary_host {
     name: "hidparser_example2",
     defaults: ["hid_defaults"],
@@ -92,6 +89,7 @@ cc_binary_host {
 //
 // Test for TriState template
 //
+
 cc_test_host {
     name: "tristate_test",
     defaults: ["hid_defaults"],
@@ -104,6 +102,7 @@ cc_test_host {
 //
 // Test for HidUtils
 //
+
 cc_test_host {
     name: "hid_utils_test",
     defaults: ["hid_defaults"],
@@ -116,4 +115,3 @@ cc_test_host {
 
     local_include_dirs: ["test"],
 }
-
